@@ -9,8 +9,14 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout game
+      - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Extract Godot game ZIP
+        run: |
+          mkdir game
+          unzip -o "ProjectHorizon_Godot4 (1).zip" -d game
+          find game -name project.godot
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -21,27 +27,43 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Install Android SDK components
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
       - name: Download Godot 4.3
         run: |
           wget https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
           unzip Godot_v4.3-stable_linux.x86_64.zip
           chmod +x Godot_v4.3-stable_linux.x86_64
 
-      - name: Download Export Templates
+      - name: Download Godot Export Templates
         run: |
           wget https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
           mkdir -p ~/.config/godot/export_templates/4.3.stable
           unzip -o Godot_v4.3-stable_export_templates.tpz -d /tmp/templates
           cp /tmp/templates/templates/* ~/.config/godot/export_templates/4.3.stable/
 
+      - name: Find Godot project
+        run: |
+          PROJECT=$(find game -name project.godot -print -quit)
+          if [ -z "$PROJECT" ]; then
+            echo "ERROR: project.godot not found in ZIP"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$PROJECT")" >> $GITHUB_ENV
+
+      - name: Import Godot project
+        run: |
+          ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path "$PROJECT_DIR" --quit
+
       - name: Export Android APK
         run: |
           mkdir -p output
-          ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit
-          ./Godot_v4.3-stable_linux.x86_64 --headless --path . --export-debug "Android" output/ProjectHorizon.apk
+          ./Godot_v4.3-stable_linux.x86_64 --headless --path "$PROJECT_DIR" --export-debug "Android" "$GITHUB_WORKSPACE/output/ProjectHorizon.apk"
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Project-Horizon-APK
+          name: Project-Horizon-Android-APK
           path: output/ProjectHorizon.apk
