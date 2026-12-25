@@ -9,22 +9,39 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download project
+      - name: Checkout game
         uses: actions/checkout@v4
 
-      - name: Setup Godot 4.3
-        uses: chickensoft-games/setup-godot@v1
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
-          version: 4.3
-          use-dotnet: false
+          distribution: temurin
+          java-version: 17
 
-      - name: Build APK
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Download Godot 4.3
         run: |
-          godot --headless --path . --editor --quit
-          godot --headless --path . --export-debug "Android" ProjectHorizon.apk
+          wget https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip Godot_v4.3-stable_linux.x86_64.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+
+      - name: Download Export Templates
+        run: |
+          wget https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          mkdir -p ~/.config/godot/export_templates/4.3.stable
+          unzip -o Godot_v4.3-stable_export_templates.tpz -d /tmp/templates
+          cp /tmp/templates/templates/* ~/.config/godot/export_templates/4.3.stable/
+
+      - name: Export Android APK
+        run: |
+          mkdir -p output
+          ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit
+          ./Godot_v4.3-stable_linux.x86_64 --headless --path . --export-debug "Android" output/ProjectHorizon.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Project-Horizon-APK
-          path: ProjectHorizon.apk
+          path: output/ProjectHorizon.apk
