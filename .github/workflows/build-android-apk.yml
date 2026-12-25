@@ -1,0 +1,30 @@
+
+name: Project Horizon Android APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Setup Godot 4.3
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.3
+          use-dotnet: false
+
+      - name: Build APK
+        run: |
+          godot --headless --path . --editor --quit
+          godot --headless --path . --export-debug "Android" ProjectHorizon.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-Horizon-APK
+          path: ProjectHorizon.apk
